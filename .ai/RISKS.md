@@ -46,9 +46,8 @@
 - `diff.ts` 与 `lx-music-mobile` 逐字节镜像，`tests/music-file-fs.test.ts` 会断言一致性。
 
 ## 验证缺口
-- **没有测试框架、没有 `npm test`、没有 typecheck 脚本**。门禁只有 ESLint（构建内）与 webpack 构建。
-- 行为验证靠 `npm run dev` 手动走查。你是事实上的测试者。
-- 例外：`tests/music-file-*.test.ts`（纯逻辑，node 直接跑）。
+
+[业务测试和 PR 构建校验](DEVELOPMENT.md#测试) 覆盖纯逻辑和构建。实际窗口与播放行为仍需手动验证。
 
 ## IDE 与构建不一致
 - `tsconfig.json` 的 `paths` 被注释，**webpack 别名才是权威**。IDE 里 `@main/@renderer/...` 可能报红，
@@ -65,8 +64,7 @@
 - 主进程在 `listenerAppEvent()` 中锁定外链与 `<webview>`（剥离 preload、禁用 nodeIntegration）。
   新增窗口/放宽 `nodeIntegration`/CSP 要非常谨慎。
 - userApi 沙箱窗口与 OpenAPI 服务已移除，目前没有运行用户脚本或监听端口的模块。
-- 若后续加「在线匹配歌词/封面」：只允许固定目标域名的 GET、限制响应大小、校验内容后再入库；
-  不要引入「任意 URL 下载 + 执行」的路径。
+- 当前在线匹配的请求约束见 [功能边界](CONVENTIONS.md#功能边界)。
 
 ## 平台优先级
 - **Windows 是主目标**（打包脚本、setup/portable/7z、win7 兼容变体最全）。macOS/Linux 次要。

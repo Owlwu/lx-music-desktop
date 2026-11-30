@@ -83,3 +83,8 @@
 ## 命名
 - 文件名 lowerCamel（工具/模块），Vue 组件 PascalCase `.vue`
 - 视图/组件按功能分组：`views/List/{MyList,MusicList}`、`views/Setting/components`
+
+## 功能边界
+
+- 播放资源来自本地文件。保持在线音源、下载器和用户脚本处于移除状态。
+- 在线歌词与封面匹配沿用现有独立模块和 `src/common/utils/request.ts`。请求限于已知目标，限制响应大小并校验内容后再写入。

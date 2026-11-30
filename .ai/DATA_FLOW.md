@@ -78,7 +78,7 @@ sendPlayerStatus(partial) → IPC `player_status` → main 更新 global.lx.play
 | 歌词 | `getCachedLyricInfo(musicInfo)`（DB `lyric` 的 raw/edited）与 `getMusicFileLyric(filePath)` 并行取：worker 一次返回 `{ embedded, lrc }`，`embedded` 为内嵌（ID3 `USLT`/`LYRICS`、FLAC `LYRICS`），`lrc` 为同名 `.lrc`（`jschardet` 探测编码 + `iconv-lite` 解码）→ 无则同名 `.krc`（`decodeKrc`）；`core/music/local.ts` 按 `meta.lyricSource ?? player.lyricSource`（默认 `embedded`）选择，所选来源为空时自动回退另一来源。优先级：**DB `edited`（用户手动编辑/调过偏移，`isEdited=true`）> 文件歌词 > DB `raw` 缓存兜底**；旧 raw 缓存不得盖住文件，否则在线匹配应用后看不到变化（应用/回退 LRC 时清 raw+edited 行） |
 | 显示转换 | `buildLyricInfo()` 处理繁简转换（`player.isS2t`）并补齐 `rawlrcInfo` |
 
-## 3.1 在线歌词匹配（外挂 LRC）
+### 3.1 在线歌词匹配（外挂 LRC）
 
 ```
 列表右键「在线匹配歌词」 / 播放详情歌词菜单「匹配歌词」
@@ -109,7 +109,7 @@ sendPlayerStatus(partial) → IPC `player_status` → main 更新 global.lx.play
   移动端同样兼容这些段。
 - 约束：绝不改音频、不写封面；所有路径由主进程校验；日志不打印歌词正文/密文。
 
-## 3.2 在线封面匹配（外挂同名图片）
+### 3.2 在线封面匹配（外挂同名图片）
 
 ```
 列表右键「匹配封面」
@@ -130,7 +130,7 @@ sendPlayerStatus(partial) → IPC `player_status` → main 更新 global.lx.play
 - 状态：`cover_match_get_state` 返回 imageExists/backupExists/size/mtime。
 - 约束：不内嵌、不改音频；只写同目录同名 `.jpg`/`.png`（小写）；webp 拒绝（读取链路只认 jpg/png）。
 
-## 3.3 一键补全当前列表缺失歌词/封面
+### 3.3 一键补全当前列表缺失歌词/封面
 
 ```
 列表顶部工具条「一键补全缺失歌词/封面」（MusicList/index.vue）

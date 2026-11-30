@@ -85,6 +85,7 @@
 ### views
 | 路径 | 作用 |
 | --- | --- |
+| `router.ts` | 主窗口 hash 路由，页面为 `/list` 和 `/setting` |
 | `views/List/` | 我的列表（`MyList/`）+ 歌曲列表（`MusicList/`）：导入文件夹/文件、排序、去重、导入导出、右键菜单、列表内搜索；`MusicList/useBatchMatch.js` 一键补全当前列表缺失歌词/封面（入口为列表顶部工具条） |
 | `views/Setting/` | 设置：`SettingBasic`（主题/语言/字体/窗口/控制按钮位置）、`SettingPlay`、`SettingPlayDetail`、`SettingDesktopLyric`、`SettingList`、`SettingSync/`（含 `MusicFileSync.vue`）、`SettingHotKey`、`SettingNetwork`（代理）、`SettingBackup`、`SettingOther`、`SettingAbout`，以及 `ThemeEditModal/` |
 

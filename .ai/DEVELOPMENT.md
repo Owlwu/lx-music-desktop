@@ -62,7 +62,7 @@ npm run pack:dir                # 未打包目录
 
 ```
 npm run lint        # eslint (ts/js/vue)，friendly formatter，扫描 src/
-npm run lint:fix    # 自动修复
+npm run lint:fix    # 自动修复并写回源文件
 ```
 **每个 webpack 构建内也跑 ESLint（`eslint-webpack-plugin`）**，lint 错误会让 `npm run build` 失败。
 
@@ -111,21 +111,23 @@ tsconfig 的 `paths` 是注释状态，**构建以 webpack 别名为准**。
 
 ## 测试
 
-**没有测试框架**，唯一的自动化门禁是 ESLint + 构建。
+业务测试用 Node 的内置 TypeScript 类型擦除，运行器接受 Node 22.18+（22.x）、23.6+（23.x）或 24+。
 
-例外——本地音乐文件同步的纯逻辑（`src/main/modules/sync/musicFile/diff.ts`）刻意零依赖，
-Node `>= 22` 可直接剥离 TS 类型运行：
+~~~sh
+npm test
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/music-file-sync.test.ts
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/music-file-fs.test.ts
+~~~
 
-```
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/music-file-sync.test.ts   # diff/plan 规则
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/music-file-fs.test.ts     # 扫描/分块传输/删除（真实临时目录）
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/media-match.test.ts       # 在线歌词匹配（含网易云 provider/翻译扩展段）
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/lyrics-translation.test.ts # 翻译/罗马音扩展段 + 迁移
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/word-sync.test.ts         # QRC 逐字
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/cover-match.test.ts       # 封面匹配
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/local-music-remove.test.ts # 移除本地歌曲连带清理歌词/封面（路径 + 删除接线 + 设置接线）
-```
+全量入口会发现 [tests/](../tests/) 中的所有 `.test.ts` 脚本，包括同步、批量匹配、歌词、封面和本地歌曲移除。文件同步测试需要在桌面端同级检出移动端仓库，以检查两端的 `diff.ts` 是否一致。
 
-`tests/music-file-fs.test.ts` 还会断言移动端
-`lx-music-mobile/src/plugins/sync/client/modules/musicFile/diff.ts` 与桌面端逐字节一致——
-改规则必须两边同步。设计契约见 `doc/music-file-sync/本地音乐文件同步-设计.md`。
+## 校验与 CI
+
+- 应用代码交付前运行 `npm run lint` 和 `npm run build`；涉及有业务测试覆盖的路径时运行 `npm test` 或对应单项。
+- [PR 工作流](../.github/workflows/build-test.yml) 使用 Node 22，执行 `npm ci`、`npm run lint`、`npm run build`。业务测试由本地单独运行。
+- 需要验证窗口或播放行为时，用 `npm run dev` 手动走查。
+
+## Git 提交
+
+- AI 创建 Git 提交时，作者（Author）和提交者（Committer）都必须使用当前 AI 工具或代理的名称（例如 Codex、Claude Code），并使用对应的 AI 邮箱。没有专用邮箱时可使用 `codex@ai.invalid` 这类占位地址。禁止沿用用户的账号名或邮箱。
+- 仅为当前提交命令设置 `GIT_AUTHOR_NAME`、`GIT_AUTHOR_EMAIL`、`GIT_COMMITTER_NAME`、`GIT_COMMITTER_EMAIL`，保留用户的 Git 配置。提交后用 `git log -1 --format=fuller` 核对署名。

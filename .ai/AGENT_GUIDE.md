@@ -1,47 +1,27 @@
-# AGENT_GUIDE.md — 在这个仓库里怎么干活
+# 代理开发指南
 
-> 实战手册。先看这里，再按需跳转。
+从这里按任务查阅项目文档。文中源码路径默认相对仓库根目录。
 
-## 阅读顺序
-0. [`AGENTS.md`](AGENTS.md) — Git 提交署名要求
-1. `PROJECT.md` — 这是什么、技术栈、入口、边界（纯本地播放器）
-2. `ARCHITECTURE.md` — 进程、边界（IPC/Comlink/MessagePort）、共享状态、窗口拓扑
-3. `MODULES.md` — 每个功能在哪
-4. `DATA_FLOW.md` — 播放/导入/持久化/同步的端到端流程
-5. `API.md` — 具体可调接口
-6. `CONVENTIONS.md` + `RISKS.md` — 动手前必读
-7. `DEVELOPMENT.md` — 构建/运行/验证
+## 文档导航
 
-## 速查表
-| 关注点 | 位置 |
-| --- | --- |
-| 主进程启动 | `src/main/index.ts` → `app.ts`（`initGlobalData`、`initAppSetting`） |
-| 主进程模块注册 | `src/main/modules/index.ts`（顺序：commonRenderers→winMain→hotKey→tray→appMenu→winLyric） |
-| 主进程 IPC | `src/main/modules/*/rendererEvent*.ts`（winMain 是 `rendererEvent/` 目录） |
-| IPC 名与封装 | `src/common/ipcNames.ts`、`mainIpc.ts`、`rendererIpc.ts` |
-| 共享类型（全局 `LX`） | `src/common/types/*.d.ts` |
-| 常量/默认值 | `src/common/constants.ts`、`defaultSetting.ts`、`config.ts` |
-| 渲染进程启动 | `src/renderer/main.ts`、`core/useApp/index.ts`、`core/globalData.ts` |
-| 路由 | `src/renderer/router.ts`（hash；仅 `/list`、`/setting`，其余重定向 `/list`） |
-| 视图 | `src/renderer/views/{List,Setting}/` |
-| 状态（无 Pinia） | `src/renderer/store/`（`player/`、`list/`、`dislikeList/`、`setting.ts`、`soundEffect.ts`、`index.ts`） |
-| 播放引擎 | `src/renderer/core/player/action.ts` + `src/renderer/plugins/player/` |
-| 资源解析（本地） | `src/renderer/core/music/{index,local,utils}.ts` |
-| 渲染进程 IPC 门面 | `src/renderer/utils/ipc.ts` |
-| 事件总线 | `src/renderer/event/appEvent.ts` → `window.app_event` |
-| 渲染进程 Web Worker | `src/renderer/worker/main/` → `window.lx.worker.main` |
-| 主进程 DB worker | `src/main/worker/` → `global.lx.worker.dbService` |
-| 桌面歌词 | `src/renderer-lyric/` + `src/main/modules/winLyric/` |
-| i18n | `src/lang/*.json` + `src/lang/i18n.ts` → `window.i18n` |
-| 构建 | `build-config/{main,renderer,renderer-lyric}/` + `runner-dev.js`、`pack.js`、`build-pack.js` |
+- [项目概览](PROJECT.md) — 功能范围、技术栈与应用入口
+- [架构](ARCHITECTURE.md) — 运行边界、依赖与状态
+- [模块地图](MODULES.md) — 目录、模块职责与源码位置
+- [数据流](DATA_FLOW.md) — 导入、播放、媒体匹配、持久化与同步
+- [接口与契约](INTERFACES.md) — 内部调用、跨端协议与数据约定
+- [编码约定](CONVENTIONS.md) — 新代码应遵循的项目规则
+- [风险与注意事项](RISKS.md) — 修改高风险模块前查阅
+- [开发与验证](DEVELOPMENT.md) — 环境、构建与测试
+- [Git 提交](DEVELOPMENT.md#git-提交) — AI 创建提交时的署名要求
 
 ## 常见任务
 
-### 加一个本地播放相关功能（推荐方向）
-- 例如「音乐库扫描/路径修复」：复用 `main/modules/sync/musicFile/localFs.ts` 的
-  `scanEntries/scanIndex` 与 `diff.ts` 的纯函数逻辑；列表写入走 `store/list/action`。
-- 例如「在线匹配歌词/封面」：新建独立模块（建议 `main/modules/mediaMatch/`），
-  用 `common/utils/request.ts` 取数据，歌词写回现有 lyric IPC，封面写 `meta.picUrl` 并 `updateListMusics`。
+### 修改本地音乐库或在线媒体匹配
+- 例如「音乐库扫描/路径修复」：复用 `src/main/modules/sync/musicFile/localFs.ts` 的
+  `scanEntries/scanIndex` 与 `diff.ts` 的纯函数逻辑；列表写入走 `src/renderer/store/list/action`。
+- 修改在线歌词或封面匹配时，沿用现有的 [歌词匹配模块](../src/main/modules/mediaMatch/)、
+  [封面匹配模块](../src/main/modules/coverMatch/) 及其 [IPC 契约](INTERFACES.md)。
+  写回和刷新流程见 [数据流](DATA_FLOW.md)。
 
 ### 加一个 IPC 处理器（渲染进程调用主进程）
 1. `src/common/ipcNames.ts` 加事件名（放对分组）
@@ -71,27 +51,9 @@
 ### 改数据库
 - DAO 在 `src/main/worker/dbService/modules/`；表结构在 `tables.ts`，迁移在 `migrate.ts`。
 - **改表结构必须同时处理 `verifyDB` 与迁移**，否则 `init()` 返回 `null`，主进程备份旧库并重建（用户数据丢失）。
-- 历史表（`music_url`/`music_info_other_source`/`download_list`）已在 DB v3 迁移中删除；
-  新增表或改列时要同步 `tables.ts` + `verifyDB.ts` + `migrate.ts`（漏改会触发整库重建）。
+
 
 ### 改跨端同步
 - 协议与特性协商：`src/common/constants_sync.ts`、`src/main/modules/sync/`
 - `musicFile` 的 `diff.ts` 与移动端 1:1 镜像，改动必须两边同步（`tests/` 会比对）
-- 改完跑 `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/music-file-sync.test.ts` 与 `tests/music-file-fs.test.ts`
-
-## 验证（无测试框架）
-- **必须** `npm run lint` + `npm run build`（构建内置 ESLint，失败即中断）
-- 行为验证：`npm run dev`（渲染 HMR 端口 9080/9081，主进程改动会重启）
-- 本地音乐文件同步：跑 `tests/` 下两个 node 脚本
-- 平台差异：Windows 优先；跨平台代码用 `process.platform` 守卫
-
-## 坑（详见 RISKS.md）
-- **别名只存在于 webpack**（tsconfig `paths` 注释掉了），以构建结果为准，别信 IDE 报错
-- **两套 worker**（`global.lx.worker.dbService` vs `window.lx.worker.main`）、**两套事件总线**（main vs renderer）
-- **没有状态库**：跟随 `store/<domain>` 的 ref/action 模式
-- **本地歌曲 id = 文件路径**：移动文件会使历史记录失效
-- 渲染进程有 Node 能力（`nodeIntegration: true`），但仍要走 IPC 处理主进程职责
-
-## 风格（详见 CONVENTIONS.md）
-无 `var`、2 空格、单引号、函数括号前不留空格、多行结构尾逗号、用 `@-` 别名、
-共享类型进 `src/common/types`（全局 `LX`）、IPC 名必须 import 常量、三语 i18n 同步更新。
+- 回归验证见 [同步单项测试](DEVELOPMENT.md#测试)。

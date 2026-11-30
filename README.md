@@ -67,7 +67,7 @@ npm run test     # 业务脚本（需要 Node >= 22.18，使用内置类型擦�
 npm run pack     # 打包 Windows 安装包
 ```
 
-架构、模块、数据流、坑位等详见 [`.ai/`](./.ai/) 目录（`PROJECT.md` 为入口）。
+项目概览、架构、模块、数据流与开发约定见 [代理开发指南](.ai/AGENT_GUIDE.md)。
 
 ## 贡献代码
 
