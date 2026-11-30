@@ -3,6 +3,7 @@
 > 实战手册。先看这里，再按需跳转。
 
 ## 阅读顺序
+0. [`AGENTS.md`](AGENTS.md) — Git 提交署名要求
 1. `PROJECT.md` — 这是什么、技术栈、入口、边界（纯本地播放器）
 2. `ARCHITECTURE.md` — 进程、边界（IPC/Comlink/MessagePort）、共享状态、窗口拓扑
 3. `MODULES.md` — 每个功能在哪
